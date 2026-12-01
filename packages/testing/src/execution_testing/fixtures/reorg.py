@@ -561,6 +561,13 @@ class BlockchainEngineReorgFixture(EngineFixtureCommon):
     without refusing for capacity reasons; the consumer sets the client's
     cap to it. ``None`` keeps client defaults.
     """
+    reorg_retention_window: Number | None = None
+    """
+    EIP-8252 reorg state-retention window, in blocks: the client must keep
+    enough recent state to reconstruct any reorg forking this far back
+    without re-syncing. The consumer sets the client's retention flag to it.
+    ``None`` keeps client defaults.
+    """
 
     @model_validator(mode="after")
     def _check_filled(self) -> Self:

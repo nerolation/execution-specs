@@ -3,7 +3,9 @@ Pytest fixtures for the `consume reorg` simulator.
 
 One fresh client per fixture; the client environment is the standard engine
 environment plus ``HIVE_ENGINE_MAX_REORG_DEPTH`` derived from the fixture's
-``minReorgDepth``, if set (see ``reorg_depth``).
+``minReorgDepth`` (see ``reorg_depth``) and ``HIVE_REORG_RETENTION_WINDOW``
+derived from its ``reorgRetentionWindow`` (see ``retention_window``), each if
+set.
 """
 
 import io
@@ -24,9 +26,11 @@ pytest_plugins = (
     "execution_testing.cli.pytest_commands.plugins.consume.simulators.timing_data",
     "execution_testing.cli.pytest_commands.plugins.consume.simulators.exceptions",
     "execution_testing.cli.pytest_commands.plugins.consume.simulators.engine_api",
-    # After `single_test_client`, whose `environment` fixture this module
-    # extends: pytest prefers the most recently registered plugin.
+    # After `single_test_client`, whose `environment` fixture these modules
+    # extend in turn: pytest prefers the most recently registered plugin, so
+    # the two client variables compose rather than shadow one another.
     "execution_testing.cli.pytest_commands.plugins.consume.simulators.reorg.reorg_depth",
+    "execution_testing.cli.pytest_commands.plugins.consume.simulators.reorg.retention_window",
 )
 
 logger = logging.getLogger(__name__)

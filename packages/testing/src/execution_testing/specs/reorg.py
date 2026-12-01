@@ -103,12 +103,25 @@ class ReorgTest(BlockchainTest):
     without refusing for capacity reasons; the consumer sets the client's
     cap to it.
     """
+    reorg_retention_window: Number | None = None
+    """
+    EIP-8252 reorg state-retention window, in blocks: the client must keep
+    enough recent state to reconstruct any reorg forking this far back
+    without re-syncing. The consumer sets the client's retention flag to it.
+    Independent of ``min_reorg_depth``: that raises the engine reorg-depth
+    cap, this keeps the state the reorg needs.
+    """
 
     supported_fixture_formats: ClassVar[
         Sequence[FixtureFormat | LabeledFixtureFormat]
     ] = [BlockchainEngineReorgFixture]
     supported_execute_formats: ClassVar[Sequence] = []
-    supported_markers: ClassVar[Dict[str, str]] = {}
+    supported_markers: ClassVar[Dict[str, str]] = {
+        "eip8252": (
+            "EIP-8252 reorg state-retention tests; deselect until the EIP "
+            "is adopted (deselect with '-m \"not eip8252\"')"
+        ),
+    }
 
     def model_post_init(self, __context: Any, /) -> None:
         """
@@ -224,6 +237,7 @@ class ReorgTest(BlockchainTest):
             blocks=fixture_blocks,
             steps=steps,
             min_reorg_depth=self.min_reorg_depth,
+            reorg_retention_window=self.reorg_retention_window,
             config=FixtureConfig(
                 fork=self.fork,
                 chain_id=self.chain_id,

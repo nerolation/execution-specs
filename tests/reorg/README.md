@@ -24,13 +24,16 @@ and fixture-format components are omitted. For example,
 Side-chain replacements and canonical-ancestor rewinds at default and requested
 higher depth limits. Depths up to 8 must be applied; deeper default-limit
 reorgs may return `-38006`. Every side payload is delivered by `newPayload`:
-these are not peer-sync or backfill tests.
+these are not peer-sync or backfill tests. These measure capability; the
+EIP-8252 conformance variant that requires application within a configured
+retention window is `test_side_chain_reorg_within_retention_window`, below.
 
 | Test | Source relationship and limitations | Related upstream tests |
 |---|---|---|
 | `test_side_chain_reorg_depth_default`: Replace a branch and return to the original tip. | Authored depth matrix: `[depth_1]`, `[depth_8]`, `[depth_31]`, `[depth_32]`, `[depth_64]`, `[depth_128]`; no direct depth-policy port. | Inspiration: Erigon [`TestReorgsWithInsertChain`][erigon-insert] switches shallow branches (at most 10 blocks unwound), not a deep-limit test. Erigon [`TestNewPayloadShouldReturnValidWhenSideChainGoingBackIsLtMaxReorgDepth`][erigon-lower-side] imports one low side block, not a replacement branch. geth [`testReorgLong`][geth-reorg-long] selects by total difficulty, not FCU. |
 | `test_canonical_ancestor_reorg_depth_default`: Rewind to a1 and clear higher canonical mappings. | Authored default-limit matrix, with the same six depth components as the side-chain row. Rewinds within 8 blocks must move the head; deeper ones may return `-38006`. | Related: geth [`TestForkchoiceUpdatedReorgDepthLimit`][geth-depth] tests canonical-ancestor rewinds with explicit limited/unlimited configurations, not this default-limit matrix. |
 | `test_side_chain_reorg_depth_tuned`: Request a higher depth limit before replacing a branch. | Adapted port of geth [`TestLargeReorgTrieGC`][geth-trie-gc]: execution across a state-retention horizon, via Engine API rather than internal inserts; no trie-GC/cache assertions. `[depth_64]` requires application; `[depth_129]` also allows disputed SYNCING for missing state. The fixture requests `HIVE_ENGINE_MAX_REORG_DEPTH`; wrapper support is not an assertion that tuning works on every client. | Inspiration: reth [`test_long_reorg`][reth-long-reorg] and [`test_reorg_through_backfill`][reth-backfill] use two-node sync; Besu [`BackwardSyncContextTest`][besu-backward-sync] uses mocked sync machinery. ethrex [`deep_reorg_beyond_legacy_128_cap_succeeds`][ethrex-depth] tests cap policy with mostly fake stored headers, not full EVM execution. |
+| `test_side_chain_reorg_within_retention_window` (`eip8252`): Replace a branch with the EIP-8252 retention window configured. | Authored EIP-8252 conformance scenario tightening `test_side_chain_reorg_depth_tuned` `[depth_129]` from disputed `SYNCING` to required `VALID`, at depths 129, 161, 513 and 1025 past client default state-retention horizons. Sets `reorgRetentionWindow` (consumed as `HIVE_REORG_RETENTION_WINDOW`) in addition to the engine cap (`minReorgDepth`); wrapper support for the retention flag is not an assertion that every client retains. Deselect with `-m "not eip8252"` until the EIP is adopted. | Inspiration: go-ethereum [`TestLargeReorgTrieGC`][geth-trie-gc], execution across a state-retention horizon; [#36248][geth-8252] gives state history its own `ReorgRetentionWindow` bound (EIP-8252's 262144). |
 
 ## `test_fork_boundary_reorg.py`
 
@@ -142,6 +145,7 @@ reinjection is observed as client policy, not required as conformance.
 
 [geth-depth]: https://github.com/ethereum/go-ethereum/blob/8801a261e0f47d087e80611355b1cfff48f54a67/eth/catalyst/api_test.go#L489
 [geth-trie-gc]: https://github.com/ethereum/go-ethereum/blob/8801a261e0f47d087e80611355b1cfff48f54a67/core/blockchain_test.go#L1631
+[geth-8252]: https://github.com/ethereum/go-ethereum/pull/36248
 [geth-reorg-long]: https://github.com/ethereum/go-ethereum/blob/8801a261e0f47d087e80611355b1cfff48f54a67/core/blockchain_test.go#L542
 [geth-shorter-mapping]: https://github.com/ethereum/go-ethereum/blob/8801a261e0f47d087e80611355b1cfff48f54a67/core/blockchain_test.go#L2299
 [geth-forks]: https://github.com/ethereum/go-ethereum/blob/8801a261e0f47d087e80611355b1cfff48f54a67/eth/catalyst/api_forks_test.go#L135

@@ -18,6 +18,11 @@ behaving correctly. A depth that no client can serve is therefore reported
 per client rather than treated as a single expected answer, and the
 per-step ``Outcomes`` list in the consumer log is what the capability table
 for EIP-8252 is derived from.
+
+``test_side_chain_reorg_within_retention_window`` is the EIP-8252 conformance
+counterpart: with the ``reorg_retention_window`` configured, the fork point's
+state is retained, so a reorg within the window must be applied -- the
+``SYNCING`` and ``-38006`` tolerated above are failures there.
 """
 
 from typing import List
@@ -248,3 +253,49 @@ def test_side_chain_reorg_depth_tuned(
     blocks, steps = two_branches(pre, depth, probe=probe)
     steps += matrix_steps(depth, applied_only=True, probe=probe)
     reorg_test(pre=pre, blocks=blocks, steps=steps, min_reorg_depth=depth + 8)
+
+
+@pytest.mark.eip8252
+@pytest.mark.valid_from("Cancun")
+@pytest.mark.parametrize(
+    "depth",
+    [
+        129,
+        161,
+        pytest.param(513, marks=pytest.mark.slow),
+        pytest.param(1025, marks=pytest.mark.slow),
+    ],
+)
+def test_side_chain_reorg_within_retention_window(
+    reorg_test: ReorgTestFiller, pre: Alloc, depth: int
+) -> None:
+    """
+    Reorg ``depth`` blocks onto a side chain, with the EIP-8252 retention
+    window configured to cover it.
+
+    Where ``test_side_chain_reorg_depth_tuned`` raises only the engine
+    reorg-depth cap and, past 128, tolerates ``SYNCING`` as disputed, this
+    also configures the state ``reorg_retention_window``: the fork point a1 is
+    the block the reorg's forkchoiceUpdated finalizes, so the reorg forks at
+    the last finalized block with the head ``depth`` blocks above it -- the
+    stalled-finality regime where the EIP-8252 duty is non-vacuous -- and its
+    state is retained, so the reorg must be applied. The tested depths exceed
+    client default state-retention horizons (geth 128, nethermind 64, erigon
+    and besu 512), so only the configured window lets the client execute the
+    side branch rather than answering ``SYNCING``. Within the window
+    ``SYNCING`` and ``-38006`` are failures, not disputed outcomes.
+
+    Marked ``eip8252``: deselect (``-m "not eip8252"``) until the EIP is
+    adopted, since it asserts behaviour a client enables only behind its
+    retention flag.
+    """
+    window = depth + MIN_APPLIED_REORG_DEPTH
+    blocks, steps = two_branches(pre, depth)
+    steps += matrix_steps(depth, applied_only=True)
+    reorg_test(
+        pre=pre,
+        blocks=blocks,
+        steps=steps,
+        min_reorg_depth=window,
+        reorg_retention_window=window,
+    )

@@ -117,6 +117,18 @@ Blocks reach the client from a mock devp2p peer instead of `newPayload`. The Eng
 | `test_sync_head_from_peer`: Sync a head's ancestors from the peer. | Authored scenario; no direct port. | No additional source. |
 | `test_reorg_to_branch_from_peer`: Reorg to a branch only the peer has. | Partial port of Hive's [`Withdrawals Fork on Block 1 - 8 Block Re-Org, Sync` registration][hive-withdrawals-sync]: a mock peer replaces Hive's second client; no withdrawals or fork boundary. | No additional source. |
 
+## `test_reorg_retention.py`
+
+EIP-8252 reorg state-retention window. The deep side-chain reorg of
+`test_depth_matrix.py`, run with the client's retention window configured, so
+the disputed `SYNCING` past 128 is no longer tolerated: within the window a
+reorg forking at the last finalized block must be applied. Marked `eip8252`;
+deselect until the EIP is adopted.
+
+| Test | Source relationship and limitations | Related upstream tests |
+|---|---|---|
+| `test_reorg_within_retention_window_is_reconstructed`: Reorg onto a side chain forking at the finalized block, with the retention window configured. | Authored EIP-8252 scenario tightening `test_side_chain_reorg_depth_tuned` `[depth_129]` from disputed `SYNCING` to required `VALID`, at depths 129, 161, 513 and 1025 past client default state-retention horizons. Sets `reorgRetentionWindow` (consumed as `HIVE_REORG_RETENTION_WINDOW`) and raises the engine cap (`minReorgDepth`); wrapper support for the retention flag is not an assertion that every client retains. | Inspiration: go-ethereum [`TestLargeReorgTrieGC`][geth-trie-gc], execution across a state-retention horizon; [#36248][geth-8252] gives state history its own `ReorgRetentionWindow` bound (EIP-8252's 262144). |
+
 ## `test_selfdestruct_reorg.py`
 
 Account creation, destruction and recreation across reorgs. The original
@@ -142,6 +154,7 @@ reinjection is observed as client policy, not required as conformance.
 
 [geth-depth]: https://github.com/ethereum/go-ethereum/blob/8801a261e0f47d087e80611355b1cfff48f54a67/eth/catalyst/api_test.go#L489
 [geth-trie-gc]: https://github.com/ethereum/go-ethereum/blob/8801a261e0f47d087e80611355b1cfff48f54a67/core/blockchain_test.go#L1631
+[geth-8252]: https://github.com/ethereum/go-ethereum/pull/36248
 [geth-reorg-long]: https://github.com/ethereum/go-ethereum/blob/8801a261e0f47d087e80611355b1cfff48f54a67/core/blockchain_test.go#L542
 [geth-shorter-mapping]: https://github.com/ethereum/go-ethereum/blob/8801a261e0f47d087e80611355b1cfff48f54a67/core/blockchain_test.go#L2299
 [geth-forks]: https://github.com/ethereum/go-ethereum/blob/8801a261e0f47d087e80611355b1cfff48f54a67/eth/catalyst/api_forks_test.go#L135
